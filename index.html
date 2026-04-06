@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Trinadh Kolluboyina — AI/ML Engineer</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #050810;
+    --bg2: #080d1a;
+    --surface: rgba(255,255,255,0.03);
+    --border: rgba(99,179,237,0.15);
+    --cyan: #63b3ed;
+    --purple: #9f7aea;
+    --pink: #f687b3;
+    --green: #68d391;
+    --text: #e2e8f0;
+    --muted: #718096;
+    --glow-cyan: 0 0 20px rgba(99,179,237,0.4), 0 0 60px rgba(99,179,237,0.1);
+    --glow-purple: 0 0 20px rgba(159,122,234,0.4), 0 0 60px rgba(159,122,234,0.1);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    cursor: none;
+    overflow-x: hidden;
+  }
+
+  /* CUSTOM CURSOR */
+  #cursor {
+    position: fixed; width: 12px; height: 12px;
+    background: var(--cyan); border-radius: 50%;
+    pointer-events: none; z-index: 9999;
+    transform: translate(-50%,-50%);
+    transition: width .2s, height .2s, background .2s;
+    box-shadow: var(--glow-cyan);
+  }
+  #cursor-trail {
+    position: fixed; width: 36px; height: 36px;
+    border: 1px solid rgba(99,179,237,0.4); border-radius: 50%;
+    pointer-events: none; z-index: 9998;
+    transform: translate(-50%,-50%);
+    transition: all .12s ease;
+  }
+  body:has(a:hover) #cursor, body:has(button:hover) #cursor { width: 20px; height: 20px; background: var(--purple); }
+
+  /* CANVAS */
+  #neural-bg {
+    position: fixed; top:0; left:0; width:100%; height:100%;
+    z-index: 0; pointer-events: none;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top:0; left:0; right:0; z-index: 100;
+    padding: 1.2rem 4rem;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(5,8,16,0.7);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    transition: all .3s;
+  }
+  .nav-logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 1rem; color: var(--cyan);
+    letter-spacing: 0.05em;
+  }
+  .nav-logo span { color: var(--purple); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem; color: var(--muted);
+    text-decoration: none; letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: color .2s;
+    position: relative;
+  }
+  .nav-links a::after {
+    content: ''; position: absolute; bottom: -4px; left:0; right:0;
+    height: 1px; background: var(--cyan);
+    transform: scaleX(0); transition: transform .2s;
+  }
+  .nav-links a:hover { color: var(--cyan); }
+  .nav-links a:hover::after { transform: scaleX(1); }
+
+  /* HERO */
+  #hero {
+    position: relative; z-index: 1;
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 6rem 4rem 4rem;
+    text-align: center;
+  }
+  .hero-inner { max-width: 900px; }
+
+  .hero-tag {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem; letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    border: 1px solid rgba(99,179,237,0.3);
+    padding: 0.4rem 1.2rem; border-radius: 100px;
+    margin-bottom: 2rem;
+    background: rgba(99,179,237,0.05);
+    animation: fadeUp 0.6s ease both;
+  }
+
+  h1.hero-name {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(3rem, 8vw, 6.5rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, #fff 0%, var(--cyan) 50%, var(--purple) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+
+  .hero-typewriter {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(0.9rem, 2vw, 1.15rem);
+    color: var(--cyan);
+    margin-bottom: 1.5rem;
+    min-height: 1.8em;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+  .cursor-blink { animation: blink 1s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  .hero-bio {
+    font-size: 1.05rem; color: var(--muted);
+    max-width: 650px; margin: 0 auto 2.5rem;
+    line-height: 1.8;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  .hero-ctas {
+    display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;
+    animation: fadeUp 0.6s 0.4s ease both;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    color: #fff; border: none;
+    padding: 0.85rem 2rem; border-radius: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem; letter-spacing: 0.05em;
+    cursor: none; text-decoration: none;
+    transition: transform .2s, box-shadow .2s;
+    box-shadow: 0 4px 20px rgba(99,179,237,0.25);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(99,179,237,0.4); }
+  .btn-outline {
+    background: transparent;
+    color: var(--cyan); border: 1px solid rgba(99,179,237,0.4);
+    padding: 0.85rem 2rem; border-radius: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem; letter-spacing: 0.05em;
+    cursor: none; text-decoration: none;
+    transition: all .2s;
+  }
+  .btn-outline:hover { background: rgba(99,179,237,0.08); border-color: var(--cyan); }
+
+  .hero-scroll {
+    position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+    color: var(--muted); font-family: 'Space Mono', monospace; font-size: 0.65rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    animation: fadeUp 0.6s 0.8s ease both;
+  }
+  .scroll-line {
+    width: 1px; height: 50px;
+    background: linear-gradient(to bottom, var(--cyan), transparent);
+    animation: scrollPulse 2s infinite;
+  }
+  @keyframes scrollPulse { 0%,100%{opacity:.3; transform:scaleY(1)} 50%{opacity:1; transform:scaleY(1.2)} }
+
+  /* SECTIONS */
+  section {
+    position: relative; z-index: 1;
+    padding: 6rem 4rem;
+    max-width: 1200px; margin: 0 auto;
+  }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem; letter-spacing: 0.25em;
+    text-transform: uppercase; color: var(--cyan);
+    margin-bottom: 0.75rem;
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .section-label::after {
+    content: ''; flex: 1; max-width: 80px; height: 1px;
+    background: linear-gradient(to right, var(--cyan), transparent);
+  }
+
+  h2.section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 800; letter-spacing: -0.02em;
+    color: #fff; margin-bottom: 3rem;
+    line-height: 1.1;
+  }
+  h2.section-title span { color: var(--cyan); }
+
+  /* GLASS CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px; padding: 2rem;
+    backdrop-filter: blur(10px);
+    transition: border-color .3s, transform .3s, box-shadow .3s;
+    position: relative; overflow: hidden;
+  }
+  .card::before {
+    content: ''; position: absolute; top:0; left:0; right:0; height:1px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    opacity: 0; transition: opacity .3s;
+  }
+  .card:hover { border-color: rgba(99,179,237,0.35); transform: translateY(-4px); box-shadow: 0 20px 60px rgba(0,0,0,0.4); }
+  .card:hover::before { opacity: 1; }
+
+  /* STATS BAR */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 1.5rem; margin-bottom: 5rem;
+  }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.5rem; text-align: center;
+    transition: all .3s;
+  }
+  .stat-card:hover { border-color: var(--cyan); box-shadow: var(--glow-cyan); }
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.5rem; font-weight: 800;
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .stat-label { font-size: 0.8rem; color: var(--muted); margin-top: 0.25rem; }
+
+  /* SKILLS */
+  .skills-grid { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .skill-pill {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem; padding: 0.45rem 1rem;
+    border-radius: 100px; border: 1px solid;
+    transition: all .25s; cursor: default;
+  }
+  .skill-pill.cyan { color: var(--cyan); border-color: rgba(99,179,237,0.3); background: rgba(99,179,237,0.05); }
+  .skill-pill.purple { color: var(--purple); border-color: rgba(159,122,234,0.3); background: rgba(159,122,234,0.05); }
+  .skill-pill.pink { color: var(--pink); border-color: rgba(246,135,179,0.3); background: rgba(246,135,179,0.05); }
+  .skill-pill.green { color: var(--green); border-color: rgba(104,211,145,0.3); background: rgba(104,211,145,0.05); }
+  .skill-pill:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+  .skill-pill.cyan:hover { background: rgba(99,179,237,0.15); box-shadow: var(--glow-cyan); }
+  .skill-pill.purple:hover { background: rgba(159,122,234,0.15); box-shadow: var(--glow-purple); }
+
+  .skills-category { margin-bottom: 2.5rem; }
+  .cat-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem; letter-spacing: 0.15em;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 1rem;
+  }
+
+  /* EXPERIENCE */
+  .timeline { position: relative; }
+  .timeline::before {
+    content: ''; position: absolute; left: 20px; top: 0; bottom: 0;
+    width: 1px; background: linear-gradient(to bottom, var(--cyan), var(--purple), transparent);
+  }
+  .timeline-item { padding-left: 60px; margin-bottom: 3rem; position: relative; }
+  .timeline-dot {
+    position: absolute; left: 12px; top: 6px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid var(--cyan);
+    box-shadow: var(--glow-cyan);
+    z-index: 1;
+  }
+  .exp-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; }
+  .exp-role {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.2rem; font-weight: 700; color: #fff;
+  }
+  .exp-company { color: var(--cyan); font-weight: 500; }
+  .exp-date {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem; color: var(--muted);
+    border: 1px solid var(--border); padding: 0.25rem 0.75rem; border-radius: 100px;
+  }
+  .exp-points { list-style: none; margin-top: 1rem; }
+  .exp-points li {
+    font-size: 0.9rem; color: var(--muted); line-height: 1.7;
+    padding: 0.3rem 0 0.3rem 1.2rem; position: relative;
+  }
+  .exp-points li::before {
+    content: '▸'; position: absolute; left: 0; color: var(--cyan);
+  }
+  .exp-points li strong { color: var(--cyan); }
+
+  /* PROJECTS */
+  .projects-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 1.5rem;
+  }
+  .project-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 1.75rem;
+    transition: all .3s; position: relative; overflow: hidden;
+    cursor: none;
+  }
+  .project-card::after {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(circle at var(--mx,50%) var(--my,50%), rgba(99,179,237,0.07), transparent 60%);
+    opacity: 0; transition: opacity .3s; pointer-events: none;
+  }
+  .project-card:hover::after { opacity: 1; }
+  .project-card:hover { border-color: rgba(99,179,237,0.4); transform: translateY(-5px); box-shadow: 0 25px 60px rgba(0,0,0,0.5); }
+
+  .project-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem; }
+  .project-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+    background: rgba(99,179,237,0.1); border: 1px solid rgba(99,179,237,0.2);
+  }
+  .project-link {
+    color: var(--muted); text-decoration: none; font-size: 1.1rem;
+    transition: color .2s;
+  }
+  .project-link:hover { color: var(--cyan); }
+  .project-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.05rem; font-weight: 700; color: #fff;
+    margin-bottom: 0.5rem;
+  }
+  .project-desc { font-size: 0.85rem; color: var(--muted); line-height: 1.65; margin-bottom: 1.2rem; }
+  .project-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .project-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem; padding: 0.2rem 0.6rem;
+    border-radius: 4px; background: rgba(99,179,237,0.08);
+    color: var(--cyan); border: 1px solid rgba(99,179,237,0.15);
+  }
+
+  /* RESEARCH */
+  .research-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 2rem;
+    position: relative; overflow: hidden;
+  }
+  .research-card::before {
+    content: 'RESEARCH';
+    position: absolute; top: 1.5rem; right: 1.5rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem; letter-spacing: 0.2em;
+    color: var(--purple); border: 1px solid rgba(159,122,234,0.3);
+    padding: 0.2rem 0.6rem; border-radius: 4px;
+    background: rgba(159,122,234,0.05);
+  }
+  .research-badge {
+    display: inline-block; font-family: 'Space Mono', monospace;
+    font-size: 0.65rem; letter-spacing: 0.1em;
+    color: var(--green); border: 1px solid rgba(104,211,145,0.3);
+    padding: 0.3rem 0.8rem; border-radius: 100px;
+    background: rgba(104,211,145,0.05); margin-bottom: 1rem;
+  }
+  .research-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.3rem; font-weight: 700; color: #fff;
+    margin-bottom: 1rem; line-height: 1.3;
+  }
+
+  /* EDUCATION */
+  .edu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+  .edu-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 1.75rem;
+    transition: all .3s;
+  }
+  .edu-card:hover { border-color: rgba(159,122,234,0.4); transform: translateY(-3px); }
+  .edu-degree {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem; font-weight: 700; color: #fff; margin-bottom: 0.4rem;
+  }
+  .edu-school { font-size: 0.85rem; color: var(--cyan); margin-bottom: 0.3rem; }
+  .edu-year { font-family: 'Space Mono', monospace; font-size: 0.7rem; color: var(--muted); }
+
+  /* CONTACT */
+  #contact { text-align: center; }
+  .contact-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 1rem; margin-top: 2rem; }
+  .contact-link {
+    display: flex; align-items: center; gap: 0.6rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem; text-decoration: none;
+    padding: 0.85rem 1.5rem; border-radius: 10px;
+    border: 1px solid var(--border);
+    color: var(--text); background: var(--surface);
+    transition: all .25s; backdrop-filter: blur(10px);
+  }
+  .contact-link:hover { border-color: var(--cyan); color: var(--cyan); transform: translateY(-3px); box-shadow: var(--glow-cyan); }
+  .contact-link svg { width: 18px; height: 18px; }
+
+  /* FOOTER */
+  footer {
+    position: relative; z-index: 1;
+    text-align: center; padding: 2rem;
+    border-top: 1px solid var(--border);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem; color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+  footer span { color: var(--cyan); }
+
+  /* REVEAL ANIMATIONS */
+  .reveal {
+    opacity: 0; transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* GLOWING DIVIDER */
+  .glow-divider {
+    height: 1px; width: 100%;
+    background: linear-gradient(90deg, transparent, var(--cyan), var(--purple), transparent);
+    opacity: 0.3; margin: 0;
+    position: relative; z-index: 1;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--cyan); border-radius: 2px; }
+
+  @media (max-width: 768px) {
+    nav { padding: 1rem 1.5rem; }
+    .nav-links { display: none; }
+    section { padding: 4rem 1.5rem; }
+    #hero { padding: 5rem 1.5rem 3rem; }
+    .stats-grid { grid-template-columns: repeat(2,1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- CUSTOM CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-trail"></div>
+
+<!-- NEURAL BACKGROUND -->
+<canvas id="neural-bg"></canvas>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">trinadh<span>.ai</span></div>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#experience">Experience</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#research">Research</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-inner">
+    <div class="hero-tag">⚡ Available for AI/ML Roles</div>
+    <h1 class="hero-name">Trinadh Kolluboyina</h1>
+    <div class="hero-typewriter" id="typewriter"><span id="typed"></span><span class="cursor-blink">|</span></div>
+    <p class="hero-bio">
+      AI/ML Engineer building reliable, explainable AI systems. From fine-tuning LLMs and constructing RAG pipelines to reverse-engineering attention heads — I make models that don't just perform, but explain themselves.
+    </p>
+    <div class="hero-ctas">
+      <a href="mailto:trinadhkolluboyina@gmail.com" class="btn-primary">Get In Touch →</a>
+      <a href="https://github.com/trinadh3nadh" target="_blank" class="btn-outline">View GitHub</a>
+      <a href="https://linkedin.com/in/trinadhkolluboyina" target="_blank" class="btn-outline">LinkedIn</a>
+    </div>
+  </div>
+  <div class="hero-scroll">
+    <div class="scroll-line"></div>
+    Scroll
+  </div>
+</section>
+
+<div class="glow-divider"></div>
+
+<!-- ABOUT / STATS -->
+<section id="about">
+  <div class="section-label">01 — About</div>
+  <h2 class="section-title">Numbers that <span>speak</span></h2>
+  <div class="stats-grid reveal">
+    <div class="stat-card">
+      <div class="stat-num">50K+</div>
+      <div class="stat-label">Documents Processed</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">18%</div>
+      <div class="stat-label">Accuracy Gain (NLP)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">94%</div>
+      <div class="stat-label">Classification Accuracy</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">70%</div>
+      <div class="stat-label">Research Time Saved</div>
+    </div>
+  </div>
+</section>
+
+<div class="glow-divider"></div>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="section-label">02 — Tech Stack</div>
+  <h2 class="section-title">Skills & <span>Tools</span></h2>
+
+  <div class="reveal">
+    <div class="skills-category">
+      <div class="cat-title">🤖 LLM / NLP</div>
+      <div class="skills-grid">
+        <span class="skill-pill cyan">HuggingFace Transformers</span>
+        <span class="skill-pill cyan">LangChain</span>
+        <span class="skill-pill cyan">PEFT / LoRA Fine-Tuning</span>
+        <span class="skill-pill cyan">RAG Pipelines</span>
+        <span class="skill-pill cyan">BERT</span>
+        <span class="skill-pill cyan">GPT-2</span>
+        <span class="skill-pill cyan">Sentence-Transformers</span>
+        <span class="skill-pill cyan">KeyBERT</span>
+      </div>
+    </div>
+
+    <div class="skills-category">
+      <div class="cat-title">🧮 Deep Learning & ML</div>
+      <div class="skills-grid">
+        <span class="skill-pill purple">PyTorch</span>
+        <span class="skill-pill purple">TensorFlow</span>
+        <span class="skill-pill purple">Scikit-Learn</span>
+        <span class="skill-pill purple">XGBoost</span>
+        <span class="skill-pill purple">CNN</span>
+        <span class="skill-pill purple">RNN</span>
+        <span class="skill-pill purple">Transformer Architectures</span>
+        <span class="skill-pill purple">Attention Mechanisms</span>
+      </div>
+    </div>
+
+    <div class="skills-category">
+      <div class="cat-title">🔍 Interpretability & XAI</div>
+      <div class="skills-grid">
+        <span class="skill-pill pink">Mechanistic Interpretability</span>
+        <span class="skill-pill pink">SHAP</span>
+        <span class="skill-pill pink">LIME</span>
+        <span class="skill-pill pink">Attention Visualization</span>
+        <span class="skill-pill pink">Feature Attribution</span>
+        <span class="skill-pill pink">BertViz</span>
+      </div>
+    </div>
+
+    <div class="skills-category">
+      <div class="cat-title">🗄️ Vector Search & Data</div>
+      <div class="skills-grid">
+        <span class="skill-pill green">FAISS</span>
+        <span class="skill-pill green">ChromaDB</span>
+        <span class="skill-pill green">Semantic Search</span>
+        <span class="skill-pill green">Embedding Pipelines</span>
+        <span class="skill-pill green">Pandas</span>
+        <span class="skill-pill green">NumPy</span>
+        <span class="skill-pill green">Streamlit</span>
+        <span class="skill-pill green">PowerBI</span>
+      </div>
+    </div>
+
+    <div class="skills-category">
+      <div class="cat-title">⚙️ Languages & Tools</div>
+      <div class="skills-grid">
+        <span class="skill-pill cyan">Python</span>
+        <span class="skill-pill cyan">SQL</span>
+        <span class="skill-pill cyan">Bash</span>
+        <span class="skill-pill cyan">Git</span>
+        <span class="skill-pill cyan">Jupyter</span>
+        <span class="skill-pill cyan">VS Code</span>
+        <span class="skill-pill cyan">Google Colab</span>
+        <span class="skill-pill cyan">MySQL</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="glow-divider"></div>
+
+<!-- EXPERIENCE -->
+<section id="experience">
+  <div class="section-label">03 — Experience</div>
+  <h2 class="section-title">Where I've <span>worked</span></h2>
+
+  <div class="timeline reveal">
+    <div class="timeline-item">
+      <div class="timeline-dot"></div>
+      <div class="card">
+        <div class="exp-header">
+          <div>
+            <div class="exp-role">AI Engineer Intern</div>
+            <div class="exp-company">Netzwerk AI Pvt Ltd · Bangalore, India</div>
+          </div>
+          <span class="exp-date">Jan 2024 – Jun 2024</span>
+        </div>
+        <ul class="exp-points">
+          <li>Built end-to-end NLP pipelines for large-scale multilingual sentiment analysis, processing <strong>50K+ documents</strong> across 5 languages using HuggingFace Transformers.</li>
+          <li>Boosted sentiment classification accuracy by <strong>18%</strong> by replacing TF-IDF baselines with contextual embeddings via KeyBERT + fine-tuned BERT models.</li>
+          <li>Re-engineered text preprocessing stack — increased pipeline throughput by <strong>25%</strong>, reducing inference latency from <strong>4.2s → 3.1s</strong> per batch.</li>
+          <li>Established model evaluation protocols (Precision · Recall · F1 · AUC) and automated reporting dashboards.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="timeline-item">
+      <div class="timeline-dot" style="border-color: var(--purple); box-shadow: var(--glow-purple)"></div>
+      <div class="card">
+        <div class="exp-header">
+          <div>
+            <div class="exp-role">Data Science Intern</div>
+            <div class="exp-company">BEPEC Solutions · Remote</div>
+          </div>
+          <span class="exp-date">Jun 2022 – Dec 2022</span>
+        </div>
+        <ul class="exp-points">
+          <li>Delivered binary classification system (Logistic Regression + XGBoost) — <strong>92% accuracy, 0.94 AUC</strong> on held-out test data.</li>
+          <li>Reduced feature set from <strong>140 → 38 variables</strong> via mutual information filtering + PCA — cut training time by <strong>40%</strong> with zero accuracy loss.</li>
+          <li>Built interactive <strong>Streamlit + Plotly dashboards</strong> for real-time model monitoring and explainability for non-technical stakeholders.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="glow-divider"></div>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="section-label">04 — Projects</div>
+  <h2 class="section-title">Things I've <span>built</span></h2>
+
+  <div class="projects-grid">
+
+    <div class="project-card reveal">
+      <div class="project-header">
+        <div class="project-icon">🤖</div>
+        <a href="https://github.com/trinadh3nadh" target="_blank" class="project-link">↗</a>
+      </div>
+      <div class="project-name">Agentic AI Research Assistant</div>
+      <div class="project-desc">Autonomous multi-step agent that retrieves, summarizes, and answers questions over scientific papers. RAG pipeline with FAISS + Sentence-BERT. Reduced manual literature review by ~70%.</div>
+      <div class="project-tags">
+        <span class="project-tag">Python</span>
+        <span class="project-tag">LangChain</span>
+        <span class="project-tag">FAISS</span>
+        <span class="project-tag">HuggingFace</span>
+        <span class="project-tag">Streamlit</span>
+      </div>
+    </div>
+
+    <div class="project-card reveal">
+      <div class="project-header">
+        <div class="project-icon">🔍</div>
+        <a href="https://github.com/trinadh3nadh" target="_blank" class="project-link">↗</a>
+      </div>
+      <div class="project-name">Mechanistic Interpretability of Transformers</div>
+      <div class="project-desc">Reverse-engineered token influence pathways across BERT/GPT-2 attention layers. Identified 3 recurring induction head patterns for coreference resolution. Aligned with Anthropic/DeepMind methodology.</div>
+      <div class="project-tags">
+        <span class="project-tag">PyTorch</span>
+        <span class="project-tag">HuggingFace</span>
+        <span class="project-tag">BertViz</span>
+        <span class="project-tag">SHAP</span>
+      </div>
+    </div>
+
+    <div class="project-card reveal">
+      <div class="project-header">
+        <div class="project-icon">📊</div>
+        <a href="https://github.com/trinadh3nadh" target="_blank" class="project-link">↗</a>
+      </div>
+      <div class="project-name">LLM Uncertainty Estimation & Robustness</div>
+      <div class="project-desc">Uncertainty quantification via MC-Dropout + entropy-based confidence scoring. Reduced overconfident predictions by 22% on OOD test sets. Benchmarked BERT, DistilBERT, RoBERTa on GLUE tasks.</div>
+      <div class="project-tags">
+        <span class="project-tag">PyTorch</span>
+        <span class="project-tag">MC Dropout</span>
+        <span class="project-tag">NumPy</span>
+        <span class="project-tag">HuggingFace</span>
+      </div>
+    </div>
+
+    <div class="project-card reveal">
+      <div class="project-header">
+        <div class="project-icon">🏥</div>
+        <a href="https://github.com/trinadh3nadh/multi-disease-prediction" target="_blank" class="project-link">↗</a>
+      </div>
+      <div class="project-name">Multi-Disease Prediction System</div>
+      <div class="project-desc">Hybrid CNN + Random Forest fusion for simultaneous diabetes, heart disease & Parkinson's prediction. 89–94% accuracy with clinical decision support UI and SHAP feature explanations.</div>
+      <div class="project-tags">
+        <span class="project-tag">PyTorch</span>
+        <span class="project-tag">CNN</span>
+        <span class="project-tag">Scikit-Learn</span>
+        <span class="project-tag">Streamlit</span>
+        <span class="project-tag">SHAP</span>
+      </div>
+    </div>
+
+    <div class="project-card reveal">
+      <div class="project-header">
+        <div class="project-icon">😊</div>
+        <a href="https://github.com/trinadh3nadh/Emotion-analysis-NLP" target="_blank" class="project-link">↗</a>
+      </div>
+      <div class="project-name">Emotion Analysis NLP App</div>
+      <div class="project-desc">Fine-tuned DistilBERT on GoEmotions for 6-class emotion detection. Deployed as a real-time Streamlit app with per-token attention overlay for interpretability.</div>
+      <div class="project-tags">
+        <span class="project-tag">DistilBERT</span>
+        <span class="project-tag">HuggingFace</span>
+        <span class="project-tag">TF-IDF</span>
+        <span class="project-tag">Streamlit</span>
+      </div>
+    </div>
+
+    <div class="project-card reveal">
+      <div class="project-header">
+        <div class="project-icon">🛍️</div>
+        <a href="https://github.com/trinadh3nadh/product-recomendation-for-e-commerce" target="_blank" class="project-link">↗</a>
+      </div>
+      <div class="project-name">Visual Product Recommendation System</div>
+      <div class="project-desc">2048-dim visual embeddings via ResNet-50 + FAISS index for sub-10ms ANN retrieval across a 50K-product catalog. Lightning-fast visual similarity search.</div>
+      <div class="project-tags">
+        <span class="project-tag">ResNet-50</span>
+        <span class="project-tag">FAISS</span>
+        <span class="project-tag">PyTorch</span>
+        <span class="project-tag">KNN</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="glow-divider"></div>
+
+<!-- RESEARCH -->
+<section id="research">
+  <div class="section-label">05 — Research</div>
+  <h2 class="section-title">Published <span>Work</span></h2>
+  <div class="research-card reveal">
+    <div class="research-badge">📄 Submitted to AICTC 2026</div>
+    <div class="research-title">Pathway-Aware Multi-Channel Attention Network for Mechanistic Drug Repurposing</div>
+    <ul class="exp-points">
+      <li>Designed a multi-channel attention architecture integrating heterogeneous biomedical knowledge graphs — drug–protein, protein–disease, and pathway graphs.</li>
+      <li>Applied Graph Neural Networks (GNN) to learn latent drug–disease relationship embeddings; validated candidates against <strong>DrugBank</strong> and <strong>DisGeNET</strong>.</li>
+      <li>Achieved measurable improvement in <strong>Hit@10</strong> over GCN and GAT baselines by leveraging pathway-level biological priors as attention context.</li>
+    </ul>
+  </div>
+</section>
+
+<div class="glow-divider"></div>
+
+<!-- EDUCATION -->
+<section id="education">
+  <div class="section-label">06 — Education</div>
+  <h2 class="section-title">Academic <span>Background</span></h2>
+  <div class="edu-grid reveal">
+    <div class="edu-card">
+      <div style="font-size:2rem; margin-bottom:0.75rem;">🎓</div>
+      <div class="edu-degree">M.Tech — Computer Science</div>
+      <div class="edu-school">Jawaharlal Nehru Technological University, Kakinada</div>
+      <div class="edu-year">Expected 2026</div>
+    </div>
+    <div class="edu-card">
+      <div style="font-size:2rem; margin-bottom:0.75rem;">🤖</div>
+      <div class="edu-degree">B.Tech — Robotics & Automation</div>
+      <div class="edu-school">The Neotia University, Kolkata</div>
+      <div class="edu-year">2020 – 2023</div>
+    </div>
+    <div class="edu-card">
+      <div style="font-size:2rem; margin-bottom:0.75rem;">📜</div>
+      <div class="edu-degree">Diploma — Mechanical Engineering</div>
+      <div class="edu-school">Chaitanya Institute of Science and Technology, Kakinada</div>
+      <div class="edu-year">2016 – 2019</div>
+    </div>
+  </div>
+</section>
+
+<div class="glow-divider"></div>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="section-label" style="justify-content:center">07 — Contact</div>
+  <h2 class="section-title">Let's <span>connect</span></h2>
+  <p style="color:var(--muted); max-width:520px; margin:0 auto; line-height:1.8; font-size:0.95rem;">
+    Open to AI Research, Applied ML Engineering, and MLOps roles where reliability and explainability are first-class priorities. Let's build something meaningful.
+  </p>
+  <div class="contact-links reveal">
+    <a href="mailto:trinadhkolluboyina@gmail.com" class="contact-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+      trinadhkolluboyina@gmail.com
+    </a>
+    <a href="https://linkedin.com/in/trinadhkolluboyina" target="_blank" class="contact-link">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+      LinkedIn
+    </a>
+    <a href="https://github.com/trinadh3nadh" target="_blank" class="contact-link">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+      GitHub
+    </a>
+    <a href="tel:+919912125596" class="contact-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.87 12 19.79 19.79 0 0 1 1.86 3.37 2 2 0 0 1 3.84 1.18h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 8.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      +91 9912125596
+    </a>
+  </div>
+</section>
+
+<footer>
+  <span>Trinadh Kolluboyina</span> · Built with intention · AI/ML Engineer · Kakinada, India
+</footer>
+
+<script>
+// CURSOR
+const cursor = document.getElementById('cursor');
+const trail = document.getElementById('cursor-trail');
+let mx = 0, my = 0, tx = 0, ty = 0;
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cursor.style.left = mx + 'px';
+  cursor.style.top = my + 'px';
+});
+function animateTrail() {
+  tx += (mx - tx) * 0.15;
+  ty += (my - ty) * 0.15;
+  trail.style.left = tx + 'px';
+  trail.style.top = ty + 'px';
+  requestAnimationFrame(animateTrail);
+}
+animateTrail();
+
+// NEURAL CANVAS
+const canvas = document.getElementById('neural-bg');
+const ctx = canvas.getContext('2d');
+let W, H, nodes = [], mouseX = 0, mouseY = 0;
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', () => { resize(); });
+
+document.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+
+class Node {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = Math.random() * W;
+    this.y = Math.random() * H;
+    this.vx = (Math.random() - 0.5) * 0.4;
+    this.vy = (Math.random() - 0.5) * 0.4;
+    this.r = Math.random() * 2 + 1;
+    this.opacity = Math.random() * 0.5 + 0.1;
+  }
+  update() {
+    this.x += this.vx; this.y += this.vy;
+    if (this.x < 0 || this.x > W) this.vx *= -1;
+    if (this.y < 0 || this.y > H) this.vy *= -1;
+    const dx = mouseX - this.x, dy = mouseY - this.y;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    if (dist < 120) {
+      this.x -= dx * 0.015;
+      this.y -= dy * 0.015;
+    }
+  }
+  draw() {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(99,179,237,${this.opacity})`;
+    ctx.fill();
+  }
+}
+
+for (let i = 0; i < 90; i++) nodes.push(new Node());
+
+function drawFrame() {
+  ctx.clearRect(0, 0, W, H);
+  nodes.forEach(n => n.update());
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i+1; j < nodes.length; j++) {
+      const dx = nodes[i].x - nodes[j].x;
+      const dy = nodes[i].y - nodes[j].y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 130) {
+        const alpha = (1 - dist/130) * 0.25;
+        const grad = ctx.createLinearGradient(nodes[i].x, nodes[i].y, nodes[j].x, nodes[j].y);
+        grad.addColorStop(0, `rgba(99,179,237,${alpha})`);
+        grad.addColorStop(1, `rgba(159,122,234,${alpha})`);
+        ctx.beginPath();
+        ctx.moveTo(nodes[i].x, nodes[i].y);
+        ctx.lineTo(nodes[j].x, nodes[j].y);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+      }
+    }
+  }
+  nodes.forEach(n => n.draw());
+  requestAnimationFrame(drawFrame);
+}
+drawFrame();
+
+// TYPEWRITER
+const phrases = [
+  'AI / ML Engineer',
+  'LLM Fine-Tuning Specialist',
+  'NLP Pipeline Builder',
+  'Mechanistic Interpretability Researcher',
+  'RAG Systems Architect'
+];
+let pi = 0, ci = 0, deleting = false;
+const typed = document.getElementById('typed');
+function typewrite() {
+  const word = phrases[pi];
+  if (!deleting) {
+    typed.textContent = word.slice(0, ++ci);
+    if (ci === word.length) { deleting = true; setTimeout(typewrite, 2000); return; }
+  } else {
+    typed.textContent = word.slice(0, --ci);
+    if (ci === 0) { deleting = false; pi = (pi+1) % phrases.length; }
+  }
+  setTimeout(typewrite, deleting ? 40 : 80);
+}
+typewrite();
+
+// REVEAL ON SCROLL
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), i * 80);
+    }
+  });
+}, { threshold: 0.1 });
+reveals.forEach(r => observer.observe(r));
+
+// PROJECT CARD MOUSE GLOW
+document.querySelectorAll('.project-card').forEach(card => {
+  card.addEventListener('mousemove', e => {
+    const rect = card.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    card.style.setProperty('--mx', x + '%');
+    card.style.setProperty('--my', y + '%');
+  });
+});
+
+// NAV highlight on scroll
+const sections = document.querySelectorAll('section[id]');
+window.addEventListener('scroll', () => {
+  const y = window.scrollY + 80;
+  sections.forEach(s => {
+    const link = document.querySelector(`.nav-links a[href="#${s.id}"]`);
+    if (!link) return;
+    if (s.offsetTop <= y && s.offsetTop + s.offsetHeight > y) {
+      link.style.color = 'var(--cyan)';
+    } else {
+      link.style.color = '';
+    }
+  });
+});
+</script>
+</body>
+</html>
